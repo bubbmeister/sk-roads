@@ -18,7 +18,7 @@ const OUT_FILE = 'docs/sk-roads.json';
 const SEGMENTS_FILE = 'docs/segments.json'; // road geometry
 const CAMERAS_FILE = 'docs/sk-cameras.json'; // built by build-cameras.mjs
 const USER_AGENT =
-  'GingrichDieselMap-RoadConditions/1.0 (personal project; one fetch every 30 minutes)';
+  'RoadCon/1.0 (personal project;Random fetch)';
 
 // The page puts each column's name at the start of every cell (it is hidden on screen),
 // so those labels are stripped from the values. Same order as FIELDS below.
