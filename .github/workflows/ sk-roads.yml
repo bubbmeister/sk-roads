@@ -2,8 +2,8 @@ name: Update SK road conditions
 
 on:
   schedule:
-    - cron: '*/30 * * * *' # every 30 minutes (UTC)
-  workflow_dispatch: # lets you run it by hand from the Actions tab
+    - cron: '0 * * * *' # check every hour (UTC)
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -16,27 +16,67 @@ jobs:
   scrape:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check if scrape is due
+        id: schedule
+        run: |
+          NOW=$(date +%s)
+          NEXT_FILE=".github/sk-next-run"
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif [ ! -f "$NEXT_FILE" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            NEXT=$(cat "$NEXT_FILE")
+
+            if [ "$NOW" -ge "$NEXT" ]; then
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              echo "Not due yet."
+            fi
+          fi
+
       - uses: actions/setup-node@v4
+        if: steps.schedule.outputs.run == 'true'
         with:
           node-version: 20
 
       - name: Install dependencies
+        if: steps.schedule.outputs.run == 'true'
         run: npm install --no-audit --no-fund
 
       - name: Install Chromium
+        if: steps.schedule.outputs.run == 'true'
         run: npx playwright install --with-deps chromium
-        
+
       - name: Scrape road conditions
+        if: steps.schedule.outputs.run == 'true'
         run: node scrape-sk-roads.mjs
 
-      - name: Commit if the data changed
+      - name: Schedule next scrape
+        if: steps.schedule.outputs.run == 'true'
+        run: |
+          INTERVAL=$((3600 + RANDOM % 7201))
+          NEXT=$(( $(date +%s) + INTERVAL ))
+
+          mkdir -p .github
+          echo "$NEXT" > .github/sk-next-run
+
+          echo "Next scrape scheduled in $((INTERVAL / 60)) minutes."
+
+      - name: Commit if the data or schedule changed
+        if: steps.schedule.outputs.run == 'true'
         run: |
           git config user.name "road-conditions-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add docs/sk-roads.json
+
+          git add docs/sk-roads.json .github/sk-next-run
+
           if git diff --cached --quiet; then
             echo "Nothing to commit."
           else
