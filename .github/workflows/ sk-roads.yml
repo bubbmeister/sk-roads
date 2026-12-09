@@ -54,6 +54,11 @@ jobs:
         if: steps.schedule.outputs.run == 'true'
         run: npx playwright install --with-deps chromium
 
+      - name: Log runner IP
+        if: steps.schedule.outputs.run == 'true'
+        run: |
+          echo "Runner public IP: $(curl -s --max-time 10 https://api.ipify.org)"
+
       - name: Scrape road conditions
         if: steps.schedule.outputs.run == 'true'
         run: node scrape-sk-roads.mjs
