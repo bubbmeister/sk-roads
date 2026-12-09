@@ -70,6 +70,7 @@ async function scrape() {
           })
         );
       }
+      if (!response || response.status() >= 400) {
       throw new Error(
         `Site responded with HTTP ${response ? response.status() : 'no response'}. Stopping.`
       );
