@@ -56,7 +56,20 @@ async function scrape() {
       waitUntil: 'domcontentloaded',
       timeout: 45_000,
     });
-    if (!response || response.status() >= 400) {
+      if (response) {
+        const h = response.headers();
+        console.log(
+          'Block details:',
+          JSON.stringify({
+            status: response.status(),
+            server: h['server'],
+            via: h['via'],
+            cfRay: h['cf-ray'],
+            retryAfter: h['retry-after'],
+            contentType: h['content-type'],
+          })
+        );
+      }
       throw new Error(
         `Site responded with HTTP ${response ? response.status() : 'no response'}. Stopping.`
       );
