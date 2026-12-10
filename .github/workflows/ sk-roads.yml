@@ -61,6 +61,8 @@ jobs:
 
       - name: Scrape road conditions
         if: steps.schedule.outputs.run == 'true'
+        env:
+          PROXY_LIST: ${{ secrets.PROXY_LIST }}
         run: node scrape-sk-roads.mjs
 
       - name: Schedule next scrape
