@@ -59,6 +59,19 @@ jobs:
         run: |
           echo "Runner public IP: $(curl -s --max-time 10 https://api.ipify.org)"
 
+      - name: Test proxy
+        if: steps.schedule.outputs.run == 'true'
+        continue-on-error: true
+        env:
+          PROXY_LIST: ${{ secrets.PROXY_LIST }}
+        run: |
+          if [ -z "$PROXY_LIST" ]; then
+            echo "No proxy configured."
+            exit 0
+          fi
+          FIRST=$(echo "$PROXY_LIST" | tr ',' '\n' | head -n1 | tr -d '[:space:]')
+          curl -sS -i --max-time 30 -x "$FIRST" "https://geo.brdtest.com/welcome.txt?product=isp&method=native" || echo "curl failed with exit code $?"
+
       - name: Scrape road conditions
         if: steps.schedule.outputs.run == 'true'
         env:
