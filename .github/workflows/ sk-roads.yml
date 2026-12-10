@@ -60,7 +60,7 @@ jobs:
           echo "Runner public IP: $(curl -s --max-time 10 https://api.ipify.org)"
 
       - name: Test proxy
-        if: steps.schedule.outputs.run == 'true'
+        if: steps.schedule.outputs.run == 'true' && github.event_name == 'workflow_dispatch'
         continue-on-error: true
         env:
           PROXY_LIST: ${{ secrets.PROXY_LIST }}
@@ -71,6 +71,8 @@ jobs:
           fi
           FIRST=$(echo "$PROXY_LIST" | tr ',' '\n' | head -n1 | tr -d '[:space:]')
           curl -sS -i --max-time 30 -x "$FIRST" "https://geo.brdtest.com/welcome.txt?product=isp&method=native" || echo "curl failed with exit code $?"
+          echo "---- One request to the Hotline through the proxy (headers only) ----"
+          curl -sS -D - -o /dev/null --max-time 40 -A "RoadCon/1.0 (personal project)" -x "$FIRST" "https://hotline.gov.sk.ca/roadconditions" || echo "hotline curl failed with exit code $?"
 
       - name: Scrape road conditions
         if: steps.schedule.outputs.run == 'true'
