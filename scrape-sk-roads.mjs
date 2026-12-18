@@ -371,36 +371,40 @@ function buildAppPayload(items, generated) {
   };
 }
 
-try {
-  const items = attachPolylines(await scrape());
-  const payload = buildAppPayload(items, '');
-  const previous = readPreviousPayload();
+async function main() {
+  try {
+    const items = attachPolylines(await scrape());
+    const payload = buildAppPayload(items, '');
+    const previous = readPreviousPayload();
 
-  if (
-    previous &&
-    JSON.stringify(previous.conditions) === JSON.stringify(payload.conditions) &&
-    JSON.stringify(previous.cameras ?? []) === JSON.stringify(payload.cameras)
-  ) {
-    console.log(
-      `No change (${payload.conditions.length} map rows). ${OUT_FILE} left as is.`
-    );
-  } else {
-    payload.generated = new Date().toISOString();
+    if (
+      previous &&
+      JSON.stringify(previous.conditions) === JSON.stringify(payload.conditions) &&
+      JSON.stringify(previous.cameras ?? []) === JSON.stringify(payload.cameras)
+    ) {
+      console.log(
+        `No change (${payload.conditions.length} map rows). ${OUT_FILE} left as is.`
+      );
+    } else {
+      payload.generated = new Date().toISOString();
 
-    mkdirSync(dirname(OUT_FILE), { recursive: true });
-    writeFileSync(OUT_FILE, JSON.stringify(payload));
+      mkdirSync(dirname(OUT_FILE), { recursive: true });
+      writeFileSync(OUT_FILE, JSON.stringify(payload));
 
-    console.log(
-      `Wrote ${payload.conditions.length} map rows and ${payload.cameras.length} cameras to ${OUT_FILE}.`
-    );
+      console.log(
+        `Wrote ${payload.conditions.length} map rows and ${payload.cameras.length} cameras to ${OUT_FILE}.`
+      );
 
-    const undrawn = items.length - payload.conditions.length;
+      const undrawn = items.length - payload.conditions.length;
 
-    if (undrawn > 0) {
-      console.log(`${undrawn} rows have no road line and are not drawn.`);
+      if (undrawn > 0) {
+        console.log(`${undrawn} rows have no road line and are not drawn.`);
+      }
     }
+  } catch (err) {
+    console.error(`Scrape failed: ${err.message}`);
+    process.exitCode = 1;
   }
-} catch (err) {
-  console.error(`Scrape failed: ${err.message}`);
-  process.exit(1);
 }
+
+main();
