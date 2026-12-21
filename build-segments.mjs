@@ -135,7 +135,7 @@ function highwayShare(osrmRoute, number) {
 const round = (n, places) => Math.round(n * 10 ** places) / 10 ** places;
 
 async function buildSegment(item, geocache) {
-  if (/ice road/i.test(item.roadway) || /ice road/i.test(item.area)) {
+  if (/ice road/i.test(item.roadway || '') || /ice road/i.test(item.area || '')) {
     return {
       encodedPolyline: null,
       status: 'skipped',
@@ -175,7 +175,12 @@ async function buildSegment(item, geocache) {
 }
 
 const roads = readJson(ROADS_FILE, null);
-if (!roads?.items?.length) {
+const roadItems = [
+  ...(Array.isArray(roads?.items) ? roads.items : []),
+  ...(Array.isArray(roads?.conditions) ? roads.conditions : []),
+  ...(Array.isArray(roads?.unmapped) ? roads.unmapped : []),
+];
+if (!roadItems.length) {
   console.error(`Missing or empty ${ROADS_FILE}. Run the scraper workflow first.`);
   process.exit(1);
 }
@@ -189,7 +194,7 @@ for (const [key, polyline] of Object.entries(manual)) {
 }
 
 const unique = new Map();
-for (const item of roads.items) unique.set(`${item.roadway}|${item.location}`, item);
+for (const item of roadItems) unique.set(`${item.roadway}|${item.location}`, item);
 
 function save() {
   writeJson(SEGMENTS_FILE, {
