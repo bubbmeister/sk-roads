@@ -12,6 +12,7 @@ const PAGE_URL = 'https://hotline.gov.sk.ca/roadconditions';
 const OUT_FILE = 'docs/sk-roads.json';
 const SEGMENTS_FILE = 'docs/segments.json';
 const CAMERAS_FILE = 'docs/sk-cameras.json';
+const CAMERAS_RAW_FILE = 'docs/sk-cameras-raw.json';
 
 const USER_AGENT = 'RoadCon/1.0 (personal project)';
 const LABELS = [
@@ -305,11 +306,27 @@ function attachPolylines(items) {
 
 function readCameras() {
   try {
-    return (
-      JSON.parse(readFileSync(CAMERAS_FILE, 'utf8')).cameras ?? []
-    ).map(({ id, lat, lng, road, loc, v }) => ({
-      id, lat, lng, road, loc, v,
-    }));
+    if (existsSync(CAMERAS_FILE)) {
+      const parsed = JSON.parse(readFileSync(CAMERAS_FILE, 'utf8'));
+      if (Array.isArray(parsed.cameras) && parsed.cameras.length) {
+        return parsed.cameras.map(({ id, lat, lng, road, loc, v }) => ({
+          id, lat, lng, road, loc, v,
+        }));
+      }
+    }
+  } catch { /* fall through to raw file */ }
+  try {
+    if (!existsSync(CAMERAS_RAW_FILE)) return [];
+    const raw = JSON.parse(readFileSync(CAMERAS_RAW_FILE, 'utf8'));
+    const rows = raw?.page?.rows ?? [];
+    return rows.map((row) => {
+      const id = String(row?.attrs?.['data-id'] ?? '').trim();
+      const fsAttr = (row?.dataAttrs ?? []).find((d) => d && ('data-fs-title' in d || 'data-fs-desc' in d)) ?? {};
+      const road = String(fsAttr['data-fs-title'] ?? '').trim();
+      const loc = String(fsAttr['data-fs-desc'] ?? '').trim();
+      const v = String(row?.images?.[0]?.src ?? '').trim();
+      return { id, lat: null, lng: null, road, loc, v };
+    }).filter((c) => c.id || c.road);
   } catch {
     return [];
   }
@@ -327,9 +344,13 @@ function readPreviousPayload() {
 
 function buildAppPayload(items, generated) {
   const conditions = [];
+  const unmapped = [];
 
   for (const item of items) {
-    if (!item.encodedPolyline) continue;
+    if (!item.encodedPolyline) {
+      unmapped.push({ area: item.area || '', roadway: item.roadway, location: item.location });
+      continue;
+    }
 
     const entry = {
       source: 'sk',
@@ -366,6 +387,7 @@ function buildAppPayload(items, generated) {
       red: 0,
     },
     conditions,
+    unmapped,
     events: [],
     cameras: readCameras(),
   };
